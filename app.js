@@ -2,35 +2,53 @@
   "use strict";
 
   const QUESTIONS = Array.isArray(window.ISTQB_QUESTIONS) ? window.ISTQB_QUESTIONS : [];
+  const WORD_CHAR_RE = /[\p{L}\p{N}]/u;
 
-  function norm(str) {
+  function stripAccents(str) {
     if (!str) return "";
     return str
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .replace(/đ/g, "d")
-      .replace(/Đ/g, "D")
-      .toLowerCase();
+      .replace(/Đ/g, "D");
   }
 
-  function fold(normStr) {
-    return normStr.replace(/[^a-z0-9]+/g, " ").trim();
+  // Keep letters & digits (preserving Vietnamese accents), collapse punctuation to single spaces, pad with spaces
+  function padWordsAccented(str) {
+    if (!str) return " ";
+    const cleaned = str.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    return cleaned ? ` ${cleaned} ` : " ";
+  }
+
+  // Strip accents, collapse punctuation to single spaces, pad with spaces for exact whole-word boundary matching
+  function padWordsPlain(str) {
+    if (!str) return " ";
+    const cleaned = stripAccents(str).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    return cleaned ? ` ${cleaned} ` : " ";
   }
 
   const INDEX = QUESTIONS.map((q) => {
     const correctOpt = q.options.find((o) => o.key === q.answer);
     const ansText = correctOpt ? correctOpt.text : "";
     const optsStr = q.options.map((o) => o.text).join(" ");
-    const qNorm = norm(q.question);
-    const fullNorm = norm(`${q.question} ${optsStr}`);
+    const fullStr = `${q.question} ${optsStr}`;
+
+    const qPadAcc = padWordsAccented(q.question);
+    const qPadPlain = padWordsPlain(q.question);
+    const fullPadAcc = padWordsAccented(fullStr);
+    const fullPadPlain = padWordsPlain(fullStr);
+
     return {
       q,
       ansText,
-      qLower: q.question.toLowerCase(),
-      qNorm,
-      qFold: fold(qNorm),
-      fullNorm,
-      fullFold: fold(fullNorm),
+      qPadAcc,
+      qPadPlain,
+      fullPadAcc,
+      fullPadPlain,
+      qWordsAcc: new Set(qPadAcc.trim().split(" ").filter(Boolean)),
+      qWordsPlain: new Set(qPadPlain.trim().split(" ").filter(Boolean)),
+      fullWordsAcc: new Set(fullPadAcc.trim().split(" ").filter(Boolean)),
+      fullWordsPlain: new Set(fullPadPlain.trim().split(" ").filter(Boolean)),
     };
   });
 
@@ -38,7 +56,13 @@
   const clearBtn = document.getElementById("clear-btn");
   const resultsEl = document.getElementById("results");
 
-  function highlightMatches(terms) {
+  function isWordBoundary(str, startIdx, endIdx) {
+    const beforeOk = startIdx === 0 || !WORD_CHAR_RE.test(str[startIdx - 1]);
+    const afterOk = endIdx >= str.length || !WORD_CHAR_RE.test(str[endIdx]);
+    return beforeOk && afterOk;
+  }
+
+  function highlightMatches(terms, useAccents) {
     if (CSS.highlights) CSS.highlights.clear();
     if (!terms.length) return;
 
@@ -57,9 +81,9 @@
         const normChars = [];
         const mapIdx = [];
         for (let i = 0; i < orig.length; i++) {
-          const b = norm(orig[i]);
-          for (let k = 0; k < b.length; k++) {
-            normChars.push(b[k]);
+          const ch = useAccents ? orig[i].toLowerCase() : stripAccents(orig[i]).toLowerCase();
+          for (let k = 0; k < ch.length; k++) {
+            normChars.push(ch[k]);
             mapIdx.push(i);
           }
         }
@@ -71,33 +95,40 @@
             while (p !== -1) {
               const s = mapIdx[p];
               const e = mapIdx[p + t.length - 1] + 1;
-              if (s !== undefined && e <= orig.length) {
+              if (s !== undefined && e <= orig.length && isWordBoundary(orig, s, e)) {
                 const r = new Range();
                 r.setStart(tn, s);
                 r.setEnd(tn, e);
                 ranges.push(r);
               }
-              p = nStr.indexOf(t, p + t.length);
+              p = nStr.indexOf(t, p + 1);
             }
           }
         } else {
-          const t = terms[0];
-          let p = nStr.indexOf(t);
-          if (p === -1) continue;
+          const matchedSpans = [];
+          for (const t of terms) {
+            let p = nStr.indexOf(t);
+            while (p !== -1) {
+              const s = mapIdx[p];
+              const e = mapIdx[p + t.length - 1] + 1;
+              if (s !== undefined && e <= orig.length && isWordBoundary(orig, s, e)) {
+                matchedSpans.push([s, e]);
+              }
+              p = nStr.indexOf(t, p + 1);
+            }
+          }
+          if (!matchedSpans.length) continue;
+          matchedSpans.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
           const frag = document.createDocumentFragment();
           let last = 0;
-          while (p !== -1) {
-            const s = mapIdx[p];
-            const e = mapIdx[p + t.length - 1] + 1;
-            if (s >= last) {
-              frag.append(orig.slice(last, s));
-              const m = document.createElement("mark");
-              m.className = "hl";
-              m.textContent = orig.slice(s, e);
-              frag.append(m);
-              last = e;
-            }
-            p = nStr.indexOf(t, p + t.length);
+          for (const [s, e] of matchedSpans) {
+            if (s < last) continue;
+            frag.append(orig.slice(last, s));
+            const m = document.createElement("mark");
+            m.className = "hl";
+            m.textContent = orig.slice(s, e);
+            frag.append(m);
+            last = e;
           }
           frag.append(orig.slice(last));
           tn.replaceWith(frag);
@@ -115,44 +146,58 @@
     clearBtn.hidden = raw.length === 0;
     resultsEl.textContent = "";
 
-    // Empty input -> show nothing at all
     if (!raw) {
       if (CSS.highlights) CSS.highlights.clear();
       return;
     }
 
-    const qLower = raw.toLowerCase();
-    const qNorm = norm(raw);
-    const qFold = fold(qNorm);
-    const tokens = qFold ? qFold.split(/\s+/).filter(Boolean) : [];
-    const hlTerms = tokens.filter((t) => t.length >= 2);
+    // If user typed Vietnamese accents, enforce exact accented words; otherwise match accent-insensitive whole words
+    const hasAccents = raw.toLowerCase() !== stripAccents(raw).toLowerCase();
+    const qPad = hasAccents ? padWordsAccented(raw) : padWordsPlain(raw);
+    const tokens = qPad.trim().split(" ").filter(Boolean);
 
-    const hits = [];
-    for (const item of INDEX) {
-      let score = 0;
-      if (item.qLower.includes(qLower)) {
-        score = 200;
-      } else if (item.qNorm.includes(qNorm)) {
-        score = 170;
-      } else if (qFold && item.qFold.includes(qFold)) {
-        score = 150;
-      } else if (tokens.length && tokens.every((t) => item.qFold.includes(t))) {
-        score = 120;
-      } else if (qFold && item.fullFold.includes(qFold)) {
-        score = 80;
-      } else if (tokens.length && tokens.every((t) => item.fullFold.includes(t))) {
-        score = 60;
-      }
-
-      if (score > 0) hits.push({ item, score });
+    if (tokens.length === 0) {
+      if (CSS.highlights) CSS.highlights.clear();
+      return;
     }
 
+    const phraseHits = [];
+    const wordSetHits = [];
+
+    for (const item of INDEX) {
+      const targetQPad = hasAccents ? item.qPadAcc : item.qPadPlain;
+      const targetFullPad = hasAccents ? item.fullPadAcc : item.fullPadPlain;
+      const targetQWords = hasAccents ? item.qWordsAcc : item.qWordsPlain;
+      const targetFullWords = hasAccents ? item.fullWordsAcc : item.fullWordsPlain;
+
+      // 1. Exact consecutive whole-word phrase match (e.g. " age " or " decision table ")
+      if (targetQPad.includes(qPad)) {
+        phraseHits.push({ item, score: 200 });
+        continue;
+      }
+      if (targetFullPad.includes(qPad)) {
+        phraseHits.push({ item, score: 150 });
+        continue;
+      }
+
+      // 2. Every typed word exists as an exact whole word (never a partial substring inside another word)
+      if (tokens.length > 1) {
+        if (tokens.every((t) => targetQWords.has(t))) {
+          wordSetHits.push({ item, score: 100 });
+        } else if (tokens.every((t) => targetFullWords.has(t))) {
+          wordSetHits.push({ item, score: 70 });
+        }
+      }
+    }
+
+    // Prefer exact consecutive phrase matches; only fall back to whole-word set if no exact phrase exists
+    const hits = phraseHits.length > 0 ? phraseHits : wordSetHits;
     hits.sort((a, b) => b.score - a.score);
 
     if (hits.length === 0) {
       const msg = document.createElement("div");
       msg.className = "no-match";
-      msg.textContent = "Không tìm thấy câu khớp.";
+      msg.textContent = "Không tìm thấy câu chứa đúng từ này.";
       resultsEl.appendChild(msg);
       if (CSS.highlights) CSS.highlights.clear();
       return;
@@ -166,7 +211,6 @@
       const box = document.createElement("div");
       box.className = "hit";
 
-      // Prominent answer right on top
       const ansRow = document.createElement("div");
       ansRow.className = "hit-answer";
 
@@ -181,13 +225,11 @@
       ansRow.append(keyBadge, ansSpan);
       box.appendChild(ansRow);
 
-      // Matched question line underneath so you can confirm it's the exact question
       const qLine = document.createElement("p");
       qLine.className = "hit-question js-hl";
       qLine.textContent = q.question;
       box.appendChild(qLine);
 
-      // Show figure only if this question depends on an image
       if (q.images && q.images.length > 0) {
         for (const im of q.images) {
           const wrap = document.createElement("div");
@@ -203,7 +245,6 @@
         }
       }
 
-      // Optional tucked-away explanation if needed
       const details = document.createElement("details");
       details.className = "hit-more";
       const summary = document.createElement("summary");
@@ -218,7 +259,7 @@
     }
 
     resultsEl.appendChild(frag);
-    highlightMatches(hlTerms);
+    highlightMatches(tokens, hasAccents);
   }
 
   input.addEventListener("input", search);

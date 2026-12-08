@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quick Search</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="container">
+    <h1 class="sr-only">Tra cứu đáp án nhanh</h1>
+
+    <search class="search-wrap">
+      <label for="q-input" class="sr-only">Nhập câu hỏi</label>
+      <input
+        type="search"
+        id="q-input"
+        placeholder="Nhập hoặc dán câu hỏi vào đây..."
+        autofocus
+      >
+      <button type="button" id="clear-btn" class="clear-btn" hidden aria-label="Xóa">✕</button>
+    </search>
+
+    <div id="results" class="results" aria-live="polite"></div>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

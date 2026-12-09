@@ -3,25 +3,197 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quick Search</title>
+  <title>Ôn Thi Cuối Kỳ Kinh Tế Chính Trị – DUE</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main class="container">
-    <h1 class="sr-only">Tra cứu đáp án nhanh</h1>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>Ôn Thi Kinh Tế Chính Trị Mác – Lênin</h1>
+        <span class="brand-sub" id="progress-pill">Đã nắm vững: 0 / 154 nhận định • 0 / 15 câu Vì sao</span>
+      </div>
 
-    <search class="search-wrap">
-      <label for="q-input" class="sr-only">Nhập câu hỏi</label>
-      <input
-        type="search"
-        id="q-input"
-        placeholder="Nhập hoặc dán câu hỏi vào đây..."
-        autofocus
-      >
-      <button type="button" id="clear-btn" class="clear-btn" hidden aria-label="Xóa">✕</button>
-    </search>
+      <nav class="main-nav" aria-label="Chế độ học">
+        <button type="button" class="nav-tab is-active" data-tab="exam">Thi thử &amp; Tạo đề</button>
+        <button type="button" class="nav-tab" data-tab="practice">Ôn từng phần (Danh sách dài)</button>
+        <button type="button" class="nav-tab" data-tab="lookup">Tra cứu nhanh</button>
+      </nav>
+    </div>
+  </header>
 
-    <div id="results" class="results" aria-live="polite"></div>
+  <main class="page-wrap">
+    <!-- TAB 1: THI THỬ & THUẬT TOÁN TẠO ĐỀ MỚI -->
+    <section id="tab-exam" class="tab-panel">
+      <div class="exam-toolbar">
+        <div class="toolbar-left">
+          <label for="preset-select" class="toolbar-label">Chọn đề:</label>
+          <select id="preset-select" class="ui-select"></select>
+          <button type="button" id="gen-exam-btn" class="btn btn-primary">⚡ Thuật toán Tạo Đề Mới</button>
+        </div>
+        <div class="toolbar-right">
+          <label class="toggle-check">
+            <input type="checkbox" id="variant-math-chk">
+            <span>Đổi số liệu mới cho Câu 3 (Toán)</span>
+          </label>
+          <button type="button" id="reveal-all-btn" class="btn btn-ghost">Hiện hết đáp án</button>
+        </div>
+      </div>
+
+      <div class="algo-banner" id="exam-meta-bar"></div>
+
+      <div class="exam-paper">
+        <div class="paper-head">
+          <div>
+            <div class="paper-dept">BỘ MÔN KINH TẾ CHÍNH TRỊ &amp; CNXHKH</div>
+            <h2 class="paper-title" id="paper-title">ĐỀ ÔN TẬP CUỐI KỲ – ĐỀ THỰC TẾ MẪU</h2>
+          </div>
+          <div class="score-box">
+            <span class="score-label">Điểm làm được</span>
+            <strong class="score-val" id="exam-score">0,0 / 10</strong>
+          </div>
+        </div>
+
+        <!-- CÂU 1 (5 ĐIỂM) -->
+        <div class="exam-section">
+          <div class="sec-heading">
+            <h3>Câu 1: <em>(5 điểm)</em> Những nhận định sau đây đúng hay sai? Vì sao? (Giải thích ngắn gọn)</h3>
+          </div>
+          <div id="exam-q1-list" class="stack-list"></div>
+        </div>
+
+        <!-- CÂU 2 (2 ĐIỂM) -->
+        <div class="exam-section">
+          <div class="sec-heading">
+            <h3>Câu 2: <em>(2 điểm)</em> <span id="exam-q2-prompt"></span></h3>
+          </div>
+          <div id="exam-q2-body" class="content-card"></div>
+        </div>
+
+        <!-- CÂU 3 (3 ĐIỂM) -->
+        <div class="exam-section">
+          <div class="sec-heading">
+            <h3>Câu 3: <em>(3 điểm)</em> Bài tập tính toán</h3>
+          </div>
+          <div id="exam-q3-body" class="content-card"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ÔN TỪNG PHẦN (HIỆN NGUYÊN DÃY DÀI LUÔN) -->
+    <section id="tab-practice" class="tab-panel" hidden>
+      <div class="sub-nav" role="tablist" aria-label="Chọn phần ôn tập">
+        <button type="button" class="sub-tab is-active" data-sub="tf">1. Nhận định Đúng / Sai (154 câu)</button>
+        <button type="button" class="sub-tab" data-sub="why">2. Câu hỏi Vì sao (15 câu)</button>
+        <button type="button" class="sub-tab" data-sub="math">3. 6 Dạng Toán &amp; Công thức</button>
+      </div>
+
+      <!-- SUB 1: NGUYÊN DÃY DÀI NHẬN ĐỊNH ĐÚNG / SAI -->
+      <div id="sub-tf" class="sub-panel">
+        <div class="filter-bar">
+          <select id="tf-topic-select" class="ui-select"></select>
+          <div class="pill-group" id="tf-status-pills">
+            <button type="button" class="pill is-active" data-status="all">Tất cả</button>
+            <button type="button" class="pill" data-status="unseen">Chưa làm</button>
+            <button type="button" class="pill" data-status="wrong">Làm sai</button>
+            <button type="button" class="pill" data-status="real">Có trong ảnh đề thật</button>
+            <button type="button" class="pill" data-status="saved">Đánh dấu ★</button>
+          </div>
+          <div class="filter-spacer"></div>
+          <button type="button" id="tf-toggle-all-exp" class="btn btn-ghost">Hiện tất cả đáp án</button>
+          <button type="button" id="tf-shuffle-btn" class="btn btn-ghost">🔀 Trộn</button>
+          <button type="button" id="tf-reset-btn" class="btn btn-ghost">↺ Làm lại</button>
+        </div>
+
+        <div class="list-header-bar">
+          <span id="tf-count-label" class="muted-label"></span>
+        </div>
+
+        <div id="tf-practice-area" class="stack-list"></div>
+      </div>
+
+      <!-- SUB 2: NGUYÊN DÃY DÀI CÂU HỎI VÌ SAO -->
+      <div id="sub-why" class="sub-panel" hidden>
+        <div class="filter-bar">
+          <div class="pill-group" id="why-filter-pills">
+            <button type="button" class="pill is-active" data-wfilter="all">Tất cả (15 câu)</button>
+            <button type="button" class="pill" data-wfilter="orig">10 câu Tài liệu gốc</button>
+            <button type="button" class="pill" data-wfilter="unlearned">Chưa thuộc</button>
+          </div>
+          <div class="filter-spacer"></div>
+          <button type="button" id="why-toggle-all-btn" class="btn btn-ghost">Hiện tất cả lời giải</button>
+        </div>
+        <div id="why-practice-area" class="stack-list"></div>
+      </div>
+
+      <!-- SUB 3: NGUYÊN DÃY DÀI 6 DẠNG TOÁN & BẢNG CÔNG THỨC -->
+      <div id="sub-math" class="sub-panel" hidden>
+        <details class="formula-sheet" open>
+          <summary>📐 Bảng Tóm Tắt Toàn Bộ Công Thức Tính Toán KTCT (Bấm để thu gọn / mở rộng)</summary>
+          <div class="formula-grid">
+            <div class="f-card">
+              <h4>1. Giá trị hàng hóa &amp; Chi phí SX</h4>
+              <ul>
+                <li>Tổng giá trị HH: <code>G = c + v + m = k + m</code></li>
+                <li>TBBB đã chi phí: <code>c = c1_kh + c2</code></li>
+                <li>Chi phí sản xuất TBCN: <code>k = c1_kh + c2 + v</code></li>
+                <li>Giá trị 1 sản phẩm: <code>g = G / Q</code></li>
+              </ul>
+            </div>
+            <div class="f-card">
+              <h4>2. TBCĐ, TBLĐ &amp; Tổng TB sử dụng</h4>
+              <ul>
+                <li>Khấu hao TBCĐ 1 năm: <code>c1_kh = c1 / số_năm</code></li>
+                <li>Tư bản cố định đang dùng: <code>c1 = c1_kh × số_năm</code></li>
+                <li>Tư bản lưu động: <code>TBLĐ = c2 + v</code></li>
+                <li>Tổng TB đang sử dụng: <code>K_sd = c1 + c2 + v</code></li>
+              </ul>
+            </div>
+            <div class="f-card">
+              <h4>3. Tỷ suất GTTD &amp; Tỷ suất lợi nhuận</h4>
+              <ul>
+                <li>Tỷ suất GTTD: <code>m' = (m / v) × 100% = (t' / t) × 100%</code></li>
+                <li>Ngày lao động: <code>T = t + t'</code></li>
+                <li>Tỷ suất lợi nhuận: <code>p' = (m / k) × 100%</code></li>
+                <li>Quan hệ với CTHC: <code>p' = m' / (c/v + 1)</code></li>
+              </ul>
+            </div>
+            <div class="f-card">
+              <h4>4. Tích lũy TB &amp; Lợi nhuận bình quân</h4>
+              <ul>
+                <li>Quỹ tích lũy: <code>m_tl = tỷ_lệ_tích_lũy × m</code></li>
+                <li>Khi <code>c/v</code> không đổi: <code>Δc + Δv = m_tl</code> và <code>Δc / Δv = C / V</code></li>
+                <li>Tỷ suất LNBQ: <code>p'¯ = (Σm / ΣK) × 100%</code></li>
+                <li>Giá cả sản xuất: <code>GCSX = k + p¯ = k + p'¯ × K</code></li>
+              </ul>
+            </div>
+          </div>
+        </details>
+
+        <div class="filter-bar">
+          <div class="pill-group" id="math-type-tabs"></div>
+          <div class="filter-spacer"></div>
+          <button type="button" id="math-regen-all-btn" class="btn btn-primary">🎲 Đổi số liệu mới cho tất cả bài</button>
+          <button type="button" id="math-orig-all-btn" class="btn btn-ghost">Về số liệu gốc</button>
+        </div>
+
+        <div id="math-drill-area" class="stack-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TRA CỨU NHANH -->
+    <section id="tab-lookup" class="tab-panel" hidden>
+      <search class="lookup-box">
+        <label for="lookup-input" class="sr-only">Nhập từ khóa tra cứu</label>
+        <input
+          type="search"
+          id="lookup-input"
+          placeholder="Nhập từ khóa câu nhận định hoặc câu Vì sao (nhấn Esc để xóa)..."
+        >
+        <button type="button" id="lookup-clear" class="clear-x" hidden aria-label="Xóa">✕</button>
+      </search>
+      <div id="lookup-results" class="stack-list"></div>
+    </section>
   </main>
 
   <script src="data.js"></script>
